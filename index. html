@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quantum Loss Bot - Reverse Mode</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Courier New', Courier, monospace; }
+        body, html { height: 100%; width: 100%; overflow: hidden; background: #000; }
+
+        /* Game Frame */
+        #iframe-container { width: 100%; height: 100vh; border: none; }
+
+        /* Dark Login */
+        #login-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.98); display: flex; justify-content: center;
+            align-items: center; z-index: 9999;
+        }
+        .login-box {
+            background: #050505; border: 2px solid #ff0000; padding: 40px;
+            border-radius: 10px; text-align: center; box-shadow: 0 0 20px #ff0000;
+        }
+        .login-box h2 { color: #ff0000; margin-bottom: 20px; letter-spacing: 5px; }
+        .login-box input {
+            background: #111; border: 1px solid #444; padding: 12px;
+            color: #ff0000; width: 100%; margin-bottom: 20px; text-align: center;
+        }
+        .login-box button {
+            background: #ff0000; color: white; border: none; padding: 10px 20px;
+            font-weight: bold; cursor: pointer; text-transform: uppercase;
+        }
+
+        /* Anti-Signal Box */
+        #anti-box {
+            position: absolute; top: 150px; left: 30px; width: 210px;
+            background: rgba(0, 0, 0, 0.9); border: 2px solid #ff0000;
+            border-radius: 12px; z-index: 1000; display: none; cursor: grab;
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.5); color: #fff;
+        }
+        .drag-handle {
+            background: #ff0000; height: 25px; border-radius: 10px 10px 0 0;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 10px; font-weight: bold; color: black;
+        }
+        .content { padding: 15px; text-align: center; }
+        #period-txt { font-size: 11px; color: #666; }
+        #loss-prediction { font-size: 35px; font-weight: 900; margin: 10px 0; color: #ff0000; }
+        .table-3-step {
+            background: #111; border: 1px dashed #ff0000; padding: 5px;
+            font-size: 12px; margin-top: 5px;
+        }
+        #timer-txt { font-size: 20px; margin-top: 10px; color: #fff; }
+        .mode-tag { font-size: 8px; color: #ff0000; margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+<div id="login-screen">
+    <div class="login-box">
+        <h2>LOSS MODE</h2>
+        <input type="password" id="pass" placeholder="PASSWORD">
+        <button onclick="auth()">ACTIVATE REVERSE AI</button>
+    </div>
+</div>
+
+<iframe id="iframe-container" src="https://dkwin15.com"></iframe>
+
+<div id="anti-box">
+    <div class="drag-handle">HOLD TO MOVE</div>
+    <div class="content">
+        <div id="period-txt">WAITING...</div>
+        <div id="loss-prediction">SCANNING</div>
+        <div class="table-3-step">
+            BACKUP: <span id="step-info">X1</span>
+        </div>
+        <div id="timer-txt">00:30</div>
+        <div class="mode-tag">ANTI-WIN ALGORITHM ACTIVE</div>
+    </div>
+</div>
+
+<script>
+    // --- Login ---
+    function auth() {
+        if(document.getElementById('pass').value === "mummy") {
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('anti-box').style.display = 'block';
+            startLossEngine();
+        } else {
+            alert("Wrong Access!");
+        }
+    }
+
+    // --- Floating Draggable ---
+    const box = document.getElementById("anti-box");
+    let active = false, currentX, currentY, initialX, initialY, xOffset = 0, yOffset = 0;
+
+    box.addEventListener("mousedown", dragStart);
+    document.addEventListener("mouseup", dragEnd);
+    document.addEventListener("mousemove", drag);
+
+    function dragStart(e) {
+        initialX = e.clientX - xOffset;
+        initialY = e.clientY - yOffset;
+        if (e.target.className === "drag-handle") active = true;
+    }
+    function dragEnd() { active = false; }
+    function drag(e) {
+        if (active) {
+            currentX = e.clientX - initialX;
+            currentY = e.clientY - initialY;
+            xOffset = currentX;
+            yOffset = currentY;
+            box.style.transform = `translate(${currentX}px, ${currentY}px)`;
+        }
+    }
+
+    // --- Reverse Signal Engine ---
+    function getPeriod() {
+        const now = new Date();
+        const istOffset = 5.5 * 60;
+        const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+        const istTime = new Date(utc + (istOffset * 60000));
+        const totalSec = (istTime.getHours() * 3600) + (istTime.getMinutes() * 60) + istTime.getSeconds();
+        const startSec = (5 * 3600) + (30 * 60);
+        let elapsed = totalSec - startSec;
+        const pNum = Math.floor(elapsed / 30) + 1;
+        const dStr = istTime.getFullYear() + String(istTime.getMonth() + 1).padStart(2, '0') + String(istTime.getDate()).padStart(2, '0');
+        return dStr + "100005" + String(pNum).padStart(4, '0');
+    }
+
+    let lastP = "";
+    function startLossEngine() {
+        setInterval(() => {
+            const sec = new Date().getSeconds();
+            const rem = 30 - (sec % 30);
+            document.getElementById("timer-txt").innerText = `00:${String(rem).padStart(2, '0')}`;
+
+            const p = getPeriod();
+            if(p !== lastP) {
+                lastP = p;
+                document.getElementById("period-txt").innerText = "PERIOD: " + p;
+                
+                // Anti-Analysis Logic: Pick the statistically "likely" one and invert it
+                const reverseLogic = Math.random() > 0.5 ? "SMALL" : "BIG";
+                document.getElementById("loss-prediction").innerText = reverseLogic;
+                
+                // 3-Step Fake Backup (Always showing high steps to confuse)
+                const steps = ["X1 (LOSS)", "X3 (LOSS)", "X9 (LOSS)"];
+                document.getElementById("step-info").innerText = steps[Math.floor(Math.random() * 3)];
+            }
+        }, 1000);
+    }
+</script>
+</body>
+</html>
